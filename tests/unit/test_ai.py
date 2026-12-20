@@ -32,6 +32,27 @@ class FakeProvider:
         )
 
 
+class FakeStructuredOutputProvider:
+
+    def __init__(self, content):
+        self.content = content
+        self.last_request = None
+
+    async def generate(self, request: LLMRequest) -> LLMResponse:
+        self.last_request = request
+
+        return LLMResponse(
+            content=self.content,
+            model="fake-model",
+            provider="fake",
+            usage=LLMUsage(
+                prompt_tokens=10,
+                completion_tokens=20,
+                total_tokens=30,
+            ),
+            latency_ms=100.0,
+        )
+
 
 def override_get_llm_provider():
     return FakeProvider()
@@ -121,7 +142,9 @@ def test_generate_endpoint_handles_provider_errors(
 
 
 def test_generate_endpoint_passes_output_schema_to_provider():
-    fake_provider = FakeProvider()
+    fake_provider = FakeStructuredOutputProvider(
+        '{"category": "billing"}'
+    )
 
     def override_get_llm_provider():
         return fake_provider
@@ -157,6 +180,152 @@ def test_generate_endpoint_passes_output_schema_to_provider():
         assert (
             fake_provider.last_request.output_schema
             == output_schema
+        )
+
+    finally:
+        app.dependency_overrides.pop(
+            get_llm_provider,
+            None,
+        )
+
+
+
+def test_generate_endpoint_returns_valid_structured_output():
+    output_schema = {
+        "type": "object",
+        "properties": {
+            "category": {
+                "type": "string",
+                "enum": ["billing", "account"],
+            },
+            "priority": {
+                "type": "string",
+                "enum": ["low", "high"],
+            },
+        },
+        "required": ["category", "priority"],
+    }
+
+    structured_content = (
+        '{"category": "billing", "priority": "high"}'
+    )
+
+    fake_provider = FakeStructuredOutputProvider(
+        structured_content
+    )
+
+    def override_get_llm_provider():
+        return fake_provider
+
+    app.dependency_overrides[get_llm_provider] = (
+        override_get_llm_provider
+    )
+
+    try:
+        client = TestClient(app)
+
+        response = client.post(
+            "/api/v1/ai/generate",
+            json={
+                "prompt": "Classify this ticket",
+                "output_schema": output_schema,
+            },
+        )
+
+        assert response.status_code == 200
+
+        data = response.json()
+
+        assert data["response"] == {
+            "category": "billing",
+            "priority": "high",
+        }
+
+        assert isinstance(data["response"], dict)
+
+    finally:
+        app.dependency_overrides.pop(
+            get_llm_provider,
+            None,
+        )
+
+
+
+def test_generate_endpoint_rejects_invalid_schema():
+    fake_provider = FakeStructuredOutputProvider("{}")
+
+    def override_get_llm_provider():
+        return fake_provider
+
+    app.dependency_overrides[get_llm_provider] = (
+        override_get_llm_provider
+    )
+
+    try:
+        client = TestClient(app)
+
+        response = client.post(
+            "/api/v1/ai/generate",
+            json={
+                "prompt": "Classify this ticket",
+                "output_schema": {
+                    "type": "invalid_type",
+                },
+            },
+        )
+
+        assert response.status_code == 400
+        assert response.json()["detail"] == (
+            "Invalid JSON Schema provided"
+        )
+
+        assert fake_provider.last_request is None
+
+    finally:
+        app.dependency_overrides.pop(
+            get_llm_provider,
+            None,
+        )
+
+
+
+def test_generate_endpoint_rejects_invalid_structured_output():
+    output_schema = {
+        "type": "object",
+        "properties": {
+            "category": {
+                "type": "string",
+                "enum": ["billing", "account"],
+            },
+        },
+        "required": ["category"],
+    }
+
+    fake_provider = FakeStructuredOutputProvider(
+        '{"category": "sales"}'
+    )
+
+    def override_get_llm_provider():
+        return fake_provider
+
+    app.dependency_overrides[get_llm_provider] = (
+        override_get_llm_provider
+    )
+
+    try:
+        client = TestClient(app)
+
+        response = client.post(
+            "/api/v1/ai/generate",
+            json={
+                "prompt": "Classify this ticket",
+                "output_schema": output_schema,
+            },
+        )
+
+        assert response.status_code == 502
+        assert response.json()["detail"] == (
+            "LLM returned invalid structured output"
         )
 
     finally:
