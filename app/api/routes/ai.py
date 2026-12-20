@@ -1,5 +1,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException
+from typing import Dict, Optional
+
 from pydantic import BaseModel
 
 from app.core.config import (
@@ -27,6 +29,7 @@ class GenerateRequest(BaseModel):
     prompt: str
     temperature: float = DEFAULT_LLM_TEMPERATURE
     max_tokens: int = DEFAULT_LLM_MAX_TOKENS
+    output_schema: Optional[Dict] = None
 
 
 class GenerateResponse(BaseModel):
@@ -47,8 +50,8 @@ async def generate(
             prompt=request.prompt,
             temperature=request.temperature,
             max_tokens=request.max_tokens,
+            output_schema=request.output_schema,
         )
-
         result: LLMResponse = await provider.generate(llm_request)
 
         return GenerateResponse(

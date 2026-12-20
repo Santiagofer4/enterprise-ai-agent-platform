@@ -32,6 +32,9 @@ class OllamaProvider:
                 "num_predict": request.max_tokens,
             },
         }
+        
+        if request.output_schema is not None:
+            payload["format"] = request.output_schema
 
         start_time = time.perf_counter()
 

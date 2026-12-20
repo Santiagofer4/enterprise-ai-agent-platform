@@ -23,6 +23,18 @@ class FakeAsyncClient:
 
     async def __aexit__(self, exc_type, exc_value, traceback):
         pass
+      
+
+class FakeSuccessAsyncClient:
+
+    def __init__(self, response):
+        self.post = AsyncMock(return_value=response)
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc_value, traceback):
+        pass
 
 
 @pytest.mark.parametrize(
@@ -71,3 +83,50 @@ def test_ollama_provider_maps_httpx_errors(
                 LLMRequest(prompt="Explain AI agents")
             )
         )
+        
+
+def test_ollama_provider_sends_output_schema(monkeypatch):
+    output_schema = {
+        "type": "object",
+        "properties": {
+            "category": {
+                "type": "string",
+                "enum": ["billing", "account"],
+            },
+        },
+        "required": ["category"],
+    }
+
+    mock_response = Mock()
+    mock_response.raise_for_status = Mock()
+    mock_response.json.return_value = {
+        "model": "qwen2.5:1.5b",
+        "response": '{"category": "billing"}',
+        "prompt_eval_count": 10,
+        "eval_count": 5,
+        "eval_duration": 1_000_000_000,
+        "prompt_eval_duration": 500_000_000,
+    }
+
+    fake_client = FakeSuccessAsyncClient(mock_response)
+
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kwargs: fake_client,
+    )
+
+    provider = OllamaProvider()
+
+    request = LLMRequest(
+        prompt="Classify this ticket.",
+        output_schema=output_schema,
+    )
+
+    result = asyncio.run(provider.generate(request))
+
+    sent_payload = fake_client.post.call_args.kwargs["json"]
+
+    assert sent_payload["format"] == output_schema
+    assert result.content == '{"category": "billing"}'
+    assert result.provider == "ollama"

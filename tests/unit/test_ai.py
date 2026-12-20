@@ -13,7 +13,12 @@ from app.llm.schemas import LLMRequest, LLMResponse, LLMUsage
 
 class FakeProvider:
 
+    def __init__(self):
+        self.last_request = None
+
     async def generate(self, request: LLMRequest) -> LLMResponse:
+        self.last_request = request
+
         return LLMResponse(
             content=f"Fake response to: {request.prompt}",
             model="fake-model",
@@ -25,6 +30,7 @@ class FakeProvider:
             ),
             latency_ms=100.0,
         )
+
 
 
 def override_get_llm_provider():
@@ -105,6 +111,53 @@ def test_generate_endpoint_handles_provider_errors(
         )
 
         assert response.status_code == expected_status
+
+    finally:
+        app.dependency_overrides.pop(
+            get_llm_provider,
+            None,
+        )
+
+
+
+def test_generate_endpoint_passes_output_schema_to_provider():
+    fake_provider = FakeProvider()
+
+    def override_get_llm_provider():
+        return fake_provider
+
+    app.dependency_overrides[get_llm_provider] = (
+        override_get_llm_provider
+    )
+
+    output_schema = {
+        "type": "object",
+        "properties": {
+            "category": {
+                "type": "string",
+                "enum": ["billing", "account"],
+            },
+        },
+        "required": ["category"],
+    }
+
+    try:
+        client = TestClient(app)
+
+        response = client.post(
+            "/api/v1/ai/generate",
+            json={
+                "prompt": "Classify this ticket",
+                "output_schema": output_schema,
+            },
+        )
+
+        assert response.status_code == 200
+        assert fake_provider.last_request is not None
+        assert (
+            fake_provider.last_request.output_schema
+            == output_schema
+        )
 
     finally:
         app.dependency_overrides.pop(
