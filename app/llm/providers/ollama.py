@@ -3,32 +3,40 @@ import time
 
 import httpx
 
-from app.core.config import OLLAMA_BASE_URL, OLLAMA_MODEL
+from app.core.config import (
+    OLLAMA_BASE_URL,
+    OLLAMA_MODEL,
+    OLLAMA_TIMEOUT,
+)
 from app.llm.errors import (
     LLMAPIError,
     LLMConnectionError,
     LLMTimeoutError,
 )
-from app.llm.schemas import LLMResponse, LLMUsage
+from app.llm.schemas import LLMRequest, LLMResponse, LLMUsage
 
 logger = logging.getLogger(__name__)
 
 
 class OllamaProvider:
 
-    async def generate(self, prompt: str) -> LLMResponse:
+    async def generate(self, request: LLMRequest) -> LLMResponse:
         url = f"{OLLAMA_BASE_URL}/api/generate"
 
         payload = {
             "model": OLLAMA_MODEL,
-            "prompt": prompt,
+            "prompt": request.prompt,
             "stream": False,
+            "options": {
+                "temperature": request.temperature,
+                "num_predict": request.max_tokens,
+            },
         }
 
         start_time = time.perf_counter()
 
         try:
-            async with httpx.AsyncClient(timeout=120.0) as client:
+            async with httpx.AsyncClient(timeout=OLLAMA_TIMEOUT) as client:
                 response = await client.post(url, json=payload)
                 response.raise_for_status()
                 result = response.json()

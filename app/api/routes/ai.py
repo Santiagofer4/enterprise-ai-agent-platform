@@ -2,16 +2,22 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from app.core.config import (
+    DEFAULT_LLM_TEMPERATURE,
+    DEFAULT_LLM_MAX_TOKENS,
+)
 from app.llm.errors import (
     LLMAPIError,
     LLMConnectionError,
     LLMTimeoutError,
 )
-from app.llm.providers.ollama import OllamaProvider
-from app.llm.schemas import LLMResponse, LLMUsage
 from app.llm.providers.base import LLMProvider
+from app.llm.providers.ollama import OllamaProvider
+from app.llm.schemas import LLMRequest, LLMResponse, LLMUsage
+
 
 router = APIRouter(prefix="/api/v1/ai", tags=["AI"])
+
 
 def get_llm_provider() -> LLMProvider:
     return OllamaProvider()
@@ -19,6 +25,8 @@ def get_llm_provider() -> LLMProvider:
 
 class GenerateRequest(BaseModel):
     prompt: str
+    temperature: float = DEFAULT_LLM_TEMPERATURE
+    max_tokens: int = DEFAULT_LLM_MAX_TOKENS
 
 
 class GenerateResponse(BaseModel):
@@ -34,10 +42,14 @@ async def generate(
     request: GenerateRequest,
     provider: LLMProvider = Depends(get_llm_provider),
 ):
-
-
     try:
-        result: LLMResponse = await provider.generate(request.prompt)
+        llm_request = LLMRequest(
+            prompt=request.prompt,
+            temperature=request.temperature,
+            max_tokens=request.max_tokens,
+        )
+
+        result: LLMResponse = await provider.generate(llm_request)
 
         return GenerateResponse(
             model=result.model,

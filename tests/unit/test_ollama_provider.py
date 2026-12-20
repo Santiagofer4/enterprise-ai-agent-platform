@@ -10,6 +10,7 @@ from app.llm.errors import (
     LLMTimeoutError,
 )
 from app.llm.providers.ollama import OllamaProvider
+from app.llm.schemas import LLMRequest
 
 
 class FakeAsyncClient:
@@ -66,5 +67,7 @@ def test_ollama_provider_maps_httpx_errors(
 
     with pytest.raises(expected_error):
         asyncio.run(
-            provider.generate("Explain AI agents")
+            provider.generate(
+                LLMRequest(prompt="Explain AI agents")
+            )
         )

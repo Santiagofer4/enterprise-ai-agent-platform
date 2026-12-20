@@ -1,9 +1,9 @@
 from typing import Protocol
 
-from app.llm.schemas import LLMResponse
+from app.llm.schemas import LLMRequest, LLMResponse
 
 
 class LLMProvider(Protocol):
 
-    async def generate(self, prompt: str) -> LLMResponse:
+    async def generate(self, request: LLMRequest) -> LLMResponse:
         ...

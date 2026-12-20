@@ -9,14 +9,13 @@ from app.llm.errors import (
     LLMTimeoutError,
 )
 from app.api.routes.ai import get_llm_provider
-from app.llm.schemas import LLMResponse, LLMUsage
-
+from app.llm.schemas import LLMRequest, LLMResponse, LLMUsage
 
 class FakeProvider:
 
-    async def generate(self, prompt: str) -> LLMResponse:
+    async def generate(self, request: LLMRequest) -> LLMResponse:
         return LLMResponse(
-            content=f"Fake response to: {prompt}",
+            content=f"Fake response to: {request.prompt}",
             model="fake-model",
             provider="fake",
             usage=LLMUsage(
