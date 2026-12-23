@@ -7,7 +7,7 @@ from jsonschema import (
     SchemaError,
     ValidationError as JSONSchemaValidationError,
 )
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.config import (
     DEFAULT_LLM_TEMPERATURE,
@@ -63,7 +63,7 @@ class GenerateBaseRequest(BaseModel):
 
 class GenerateDirectRequest(GenerateBaseRequest):
     """Request schema for direct prompt generation."""
-    system_prompt: Optional[str] = None
+    model_config = ConfigDict(extra="forbid")
     prompt: str
 
 
@@ -151,7 +151,6 @@ async def generate_direct(
     return await _execute_generation(
         ai_service.generate_direct(
             prompt=request.prompt,
-            system_prompt=request.system_prompt,
             temperature=request.temperature,
             max_tokens=request.max_tokens,
             output_schema=request.output_schema,

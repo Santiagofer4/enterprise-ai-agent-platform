@@ -4,6 +4,7 @@ import json
 import pytest
 from jsonschema import SchemaError, ValidationError
 
+from app.core.config import DEFAULT_SYSTEM_PROMPT
 from app.llm.schemas import LLMRequest, LLMResponse, LLMUsage
 from app.services.ai_service import (
     AIService,
@@ -48,7 +49,6 @@ async def test_generate_direct():
 
     result = await ai_service.generate_direct(
         prompt="Explain AI agents",
-        system_prompt="You are a helpful assistant.",
         temperature=0.5,
         max_tokens=100,
         output_schema=None,
@@ -61,7 +61,7 @@ async def test_generate_direct():
     assert fake_provider.last_request.prompt == "Explain AI agents"
     assert (
         fake_provider.last_request.system_prompt
-        == "You are a helpful assistant."
+        == DEFAULT_SYSTEM_PROMPT
     )
     assert fake_provider.last_request.temperature == 0.5
     assert fake_provider.last_request.max_tokens == 100
@@ -208,7 +208,6 @@ async def test_generate_direct_validates_output_schema():
     with pytest.raises(SchemaError):
         await ai_service.generate_direct(
             prompt="Classify this ticket",
-            system_prompt=None,
             temperature=0.5,
             max_tokens=100,
             output_schema=invalid_schema,
@@ -246,7 +245,6 @@ async def test_generate_direct_returns_valid_structured_output():
 
     result = await ai_service.generate_direct(
         prompt="Classify this ticket",
-        system_prompt=None,
         temperature=0.5,
         max_tokens=100,
         output_schema=output_schema,
@@ -282,7 +280,6 @@ async def test_generate_direct_rejects_invalid_structured_output():
     with pytest.raises(ValidationError):
         await ai_service.generate_direct(
             prompt="Classify this ticket",
-            system_prompt=None,
             temperature=0.5,
             max_tokens=100,
             output_schema=output_schema,

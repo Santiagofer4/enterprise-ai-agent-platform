@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
+from app.core.config import DEFAULT_SYSTEM_PROMPT
 from app.llm.providers.base import LLMProvider
 from app.llm.schemas import LLMRequest, LLMResponse
 from app.llm.validation import (
@@ -33,15 +34,14 @@ class AIService:
         self,
         *,
         prompt: str,
-        system_prompt: Optional[str],
         temperature: float,
         max_tokens: int,
         output_schema: Optional[Dict[str, Any]],
     ) -> AIServiceResult:
-        """Generates a response using directly provided prompts."""
+        """Generates a response using the application system prompt."""
 
         return await self._generate(
-            system_prompt=system_prompt,
+            system_prompt=DEFAULT_SYSTEM_PROMPT,
             prompt=prompt,
             temperature=temperature,
             max_tokens=max_tokens,
