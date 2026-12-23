@@ -101,7 +101,10 @@ def test_ollama_provider_sends_output_schema(monkeypatch):
     mock_response.raise_for_status = Mock()
     mock_response.json.return_value = {
         "model": "qwen2.5:1.5b",
-        "response": '{"category": "billing"}',
+        "message": {
+            "role": "assistant",
+            "content": '{"category": "billing"}',
+        },
         "prompt_eval_count": 10,
         "eval_count": 5,
         "eval_duration": 1_000_000_000,

@@ -10,6 +10,7 @@ from app.core.config import (
 
 
 class LLMRequest(BaseModel):
+    system_prompt: Optional[str] = None
     prompt: str
     temperature: float = DEFAULT_LLM_TEMPERATURE
     max_tokens: int = DEFAULT_LLM_MAX_TOKENS

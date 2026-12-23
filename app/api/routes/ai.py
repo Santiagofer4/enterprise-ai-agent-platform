@@ -1,13 +1,13 @@
 
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Awaitable, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from jsonschema import (
     SchemaError,
     ValidationError as JSONSchemaValidationError,
 )
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.config import (
     DEFAULT_LLM_TEMPERATURE,
@@ -20,11 +20,13 @@ from app.llm.errors import (
 )
 from app.llm.providers.base import LLMProvider
 from app.llm.providers.ollama import OllamaProvider
-from app.llm.schemas import LLMRequest, LLMResponse, LLMUsage
-from app.llm.validation import (
-    validate_json_schema,
-    validate_structured_output,
+from app.llm.schemas import LLMUsage
+from app.services.ai_service import (
+    AIService,
+    AIServiceResult,
+    AIServiceValidationError,
 )
+
 
 # Represents any valid JSON value.
 JSONValue = (
@@ -45,11 +47,31 @@ def get_llm_provider() -> LLMProvider:
     return OllamaProvider()
 
 
-class GenerateRequest(BaseModel):
-    prompt: str
+def get_ai_service(
+    provider: LLMProvider = Depends(get_llm_provider),
+) -> AIService:
+    # Injects the configured provider into the AI service.
+    return AIService(provider=provider)
+
+
+class GenerateBaseRequest(BaseModel):
+    """Contains the common generation parameters."""
     temperature: float = DEFAULT_LLM_TEMPERATURE
     max_tokens: int = DEFAULT_LLM_MAX_TOKENS
-    output_schema: Optional[Dict] = None
+    output_schema: Optional[Dict[str, Any]] = None
+
+
+class GenerateDirectRequest(GenerateBaseRequest):
+    """Request schema for direct prompt generation."""
+    system_prompt: Optional[str] = None
+    prompt: str
+
+
+class GenerateTemplateRequest(GenerateBaseRequest):
+    """Request schema for template-based generation."""
+    template_name: str
+    system_variables: Dict[str, str] = Field(default_factory=dict)
+    user_variables: Dict[str, str] = Field(default_factory=dict)
 
 
 class GenerateResponse(BaseModel):
@@ -60,41 +82,30 @@ class GenerateResponse(BaseModel):
     latency_ms: float
 
 
-@router.post("/generate", response_model=GenerateResponse)
-async def generate(
-    request: GenerateRequest,
-    provider: LLMProvider = Depends(get_llm_provider),
-):
+async def _execute_generation(
+    generation: Awaitable[AIServiceResult],
+) -> GenerateResponse:
+    """Executes generation and maps service/provider errors to HTTP errors."""
+
     try:
-        # Validate the schema before calling the LLM.
-        if request.output_schema is not None:
-            validate_json_schema(request.output_schema)
+        result = await generation
 
-        llm_request = LLMRequest(
-            prompt=request.prompt,
-            temperature=request.temperature,
-            max_tokens=request.max_tokens,
-            output_schema=request.output_schema,
-        )
-
-        result: LLMResponse = await provider.generate(llm_request)
-
-        response_content: Any = result.content
-
-        # Parse and validate structured responses.
-        if request.output_schema is not None:
-            response_content = validate_structured_output(
-                result.content,
-                request.output_schema,
-            )
+        llm_response = result.llm_response
 
         return GenerateResponse(
-            model=result.model,
-            response=response_content,
-            provider=result.provider,
-            usage=result.usage,
-            latency_ms=result.latency_ms,
+            model=llm_response.model,
+            response=result.response_content,
+            provider=llm_response.provider,
+            usage=llm_response.usage,
+            latency_ms=llm_response.latency_ms,
         )
+
+    # The client provided an invalid request for prompt generation.
+    except AIServiceValidationError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
 
     # The client provided an invalid JSON Schema.
     except SchemaError:
@@ -127,3 +138,40 @@ async def generate(
             status_code=502,
             detail="LLM provider returned an error",
         )
+
+
+@router.post("/generate", response_model=GenerateResponse)
+async def generate_direct(
+    request: GenerateDirectRequest,
+    ai_service: AIService = Depends(get_ai_service),
+):
+    """Generates a response using directly provided prompts."""
+
+    return await _execute_generation(
+        ai_service.generate_direct(
+            prompt=request.prompt,
+            system_prompt=request.system_prompt,
+            temperature=request.temperature,
+            max_tokens=request.max_tokens,
+            output_schema=request.output_schema,
+        )
+    )
+
+
+@router.post("/generate/template", response_model=GenerateResponse)
+async def generate_from_template(
+    request: GenerateTemplateRequest,
+    ai_service: AIService = Depends(get_ai_service),
+):
+    """Generates a response using a registered prompt template."""
+
+    return await _execute_generation(
+        ai_service.generate_from_template(
+            template_name=request.template_name,
+            system_variables=request.system_variables,
+            user_variables=request.user_variables,
+            temperature=request.temperature,
+            max_tokens=request.max_tokens,
+            output_schema=request.output_schema,
+        )
+    )
