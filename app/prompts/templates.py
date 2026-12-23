@@ -2,6 +2,14 @@
 from string import Formatter
 import html
 import re
+from typing import Protocol
+
+
+class PromptBuilder(Protocol):
+    """Defines the contract for objects that build prompts."""
+
+    def build_prompt(self, **kwargs: str) -> str:
+        ...
 
 
 def wrap_untrusted_data(
@@ -18,6 +26,7 @@ def wrap_untrusted_data(
         f"{escaped_value}\n"
         f"</{tag}>"
     )
+
 
 class PromptTemplate:
 
@@ -59,7 +68,6 @@ class PromptTemplate:
             )
 
         return self.template.format(**kwargs)
-
 
 
 class FewShotPromptTemplate:
@@ -114,4 +122,3 @@ class FewShotPromptTemplate:
             examples=examples_text,
             **kwargs,
         )
-

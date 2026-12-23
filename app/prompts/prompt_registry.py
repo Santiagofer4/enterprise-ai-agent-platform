@@ -1,8 +1,8 @@
 
-from app.prompts.templates import PromptTemplate
+from app.prompts.templates import PromptBuilder, PromptTemplate
 
 
-PROMPT_REGISTRY: dict[str, dict[str, PromptTemplate]] = {
+PROMPT_REGISTRY: dict[str, dict[str, PromptBuilder]] = {
     "general_assistant": {
         "system": PromptTemplate(
             template=(
