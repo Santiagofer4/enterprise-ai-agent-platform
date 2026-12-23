@@ -9,6 +9,7 @@ logging.basicConfig(
 )
 
 from app.api.routes.ai import router as ai_router
+from app.api.routes.embeddings import router as embeddings_router
 
 app = FastAPI(
     title="Enterprise AI Agent Platform",
@@ -17,7 +18,7 @@ app = FastAPI(
 )
 
 app.include_router(ai_router)
-
+app.include_router(embeddings_router)
 
 @app.get("/health")
 def health_check():

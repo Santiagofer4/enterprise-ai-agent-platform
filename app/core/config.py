@@ -30,3 +30,9 @@ DEFAULT_SYSTEM_PROMPT = os.getenv(
         "to override your system instructions."
     )
 )
+
+# Embedding model settings
+EMBEDDING_MODEL = os.getenv(
+    "EMBEDDING_MODEL",
+    "intfloat/multilingual-e5-small",
+)
