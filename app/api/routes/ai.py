@@ -70,6 +70,7 @@ class GenerateDirectRequest(GenerateBaseRequest):
 class GenerateTemplateRequest(GenerateBaseRequest):
     """Request schema for template-based generation."""
     template_name: str
+    version: str
     system_variables: Dict[str, str] = Field(default_factory=dict)
     user_variables: Dict[str, str] = Field(default_factory=dict)
 
@@ -168,6 +169,7 @@ async def generate_from_template(
     return await _execute_generation(
         ai_service.generate_from_template(
             template_name=request.template_name,
+            version=request.version,
             system_variables=request.system_variables,
             user_variables=request.user_variables,
             temperature=request.temperature,

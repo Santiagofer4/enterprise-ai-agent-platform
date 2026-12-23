@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
@@ -51,6 +52,7 @@ class AIService:
         self,
         *,
         template_name: str,
+        version: str,
         system_variables: Dict[str, str],
         user_variables: Dict[str, str],
         temperature: float,
@@ -62,6 +64,7 @@ class AIService:
         try:
             system_prompt, prompt = build_prompts(
                 template_name=template_name,
+                version=version,
                 system_variables=system_variables,
                 user_variables=user_variables,
             )
