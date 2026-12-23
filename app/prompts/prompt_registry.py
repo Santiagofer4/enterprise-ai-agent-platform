@@ -1,5 +1,9 @@
 
-from app.prompts.templates import PromptBuilder, PromptTemplate
+from app.prompts.templates import (
+    FewShotPromptTemplate,
+    PromptBuilder,
+    PromptTemplate,
+)
 
 
 PROMPT_REGISTRY: dict[str, dict[str, PromptBuilder]] = {
@@ -18,6 +22,45 @@ PROMPT_REGISTRY: dict[str, dict[str, PromptBuilder]] = {
             name="general_assistant_user",
             version="1.0.0",
             description="Contains the user's task.",
+        ),
+    },
+    "sentiment_classifier": {
+        "system": PromptTemplate(
+            template=(
+                "You are a sentiment classifier. "
+                "{instruction}"
+            ),
+            name="sentiment_classifier_system",
+            version="1.0.0",
+            description="Defines the sentiment classification behavior.",
+        ),
+        "user": FewShotPromptTemplate(
+            template=(
+                "Classify the sentiment of the following text "
+                "using one of these labels: positive, negative, neutral.\n\n"
+                "Examples:\n"
+                "{examples}\n\n"
+                "Text: {text}\n"
+                "Sentiment:"
+            ),
+            example_template=(
+                "Text: {text}\n"
+                "Sentiment: {sentiment}"
+            ),
+            examples=[
+                {
+                    "text": "I absolutely love this product.",
+                    "sentiment": "positive",
+                },
+                {
+                    "text": "This was a terrible experience.",
+                    "sentiment": "negative",
+                },
+                {
+                    "text": "The product arrived yesterday.",
+                    "sentiment": "neutral",
+                },
+            ],
         ),
     },
 }

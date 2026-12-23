@@ -16,6 +16,15 @@ def test_prompt_registry_contains_general_assistant():
     assert "user" in templates
 
 
+def test_prompt_registry_contains_sentiment_classifier():
+    assert "sentiment_classifier" in PROMPT_REGISTRY
+
+    templates = PROMPT_REGISTRY["sentiment_classifier"]
+
+    assert "system" in templates
+    assert "user" in templates
+
+
 def test_build_prompts_returns_system_and_user_prompts():
     system_prompt, user_prompt = build_prompts(
         template_name="general_assistant",
@@ -29,6 +38,35 @@ def test_build_prompts_returns_system_and_user_prompts():
     )
 
     assert user_prompt == "Explain AI agents"
+
+
+def test_build_prompts_for_sentiment_classifier():
+    system_prompt, user_prompt = build_prompts(
+        template_name="sentiment_classifier",
+        system_variables={
+            "instruction": "Return only the sentiment label.",
+        },
+        user_variables={
+            "text": "I really enjoyed this experience.",
+        },
+    )
+
+    assert system_prompt == (
+        "You are a sentiment classifier. "
+        "Return only the sentiment label."
+    )
+
+    assert "Classify the sentiment" in user_prompt
+    assert "positive" in user_prompt
+    assert "negative" in user_prompt
+    assert "neutral" in user_prompt
+
+    assert "I absolutely love this product." in user_prompt
+    assert "This was a terrible experience." in user_prompt
+    assert "The product arrived yesterday." in user_prompt
+
+    assert "I really enjoyed this experience." in user_prompt
+    assert "Sentiment:" in user_prompt
 
 
 def test_build_prompts_raises_error_for_unknown_template():
@@ -80,6 +118,40 @@ def test_build_prompts_raises_error_when_user_variable_is_extra():
             system_variables={"style": "professional"},
             user_variables={
                 "task": "Explain AI agents",
+                "context": "Additional context",
+            },
+        )
+
+
+def test_sentiment_classifier_raises_error_when_system_variable_is_missing():
+    with pytest.raises(ValueError, match="Missing template variables"):
+        build_prompts(
+            template_name="sentiment_classifier",
+            system_variables={},
+            user_variables={"text": "I like this product."},
+        )
+
+
+def test_sentiment_classifier_raises_error_when_user_variable_is_missing():
+    with pytest.raises(ValueError, match="Missing template variables"):
+        build_prompts(
+            template_name="sentiment_classifier",
+            system_variables={
+                "instruction": "Return only the sentiment label.",
+            },
+            user_variables={},
+        )
+
+
+def test_sentiment_classifier_raises_error_when_user_variable_is_extra():
+    with pytest.raises(ValueError, match="Unexpected template variables"):
+        build_prompts(
+            template_name="sentiment_classifier",
+            system_variables={
+                "instruction": "Return only the sentiment label.",
+            },
+            user_variables={
+                "text": "I like this product.",
                 "context": "Additional context",
             },
         )
