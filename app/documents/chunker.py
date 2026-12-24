@@ -1,6 +1,9 @@
 
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+
 class DocumentChunker:
-    """Splits documents into overlapping text chunks."""
+    """Splits documents into overlapping text chunks using LangChain."""
 
     def __init__(
         self,
@@ -16,10 +19,12 @@ class DocumentChunker:
         if chunk_overlap >= chunk_size:
             raise ValueError("chunk_overlap must be smaller than chunk_size")
 
-        self._chunk_size = chunk_size
-        self._chunk_overlap = chunk_overlap
-
-
+        self._splitter = RecursiveCharacterTextSplitter(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+            length_function=len,
+            is_separator_regex=False,
+        )
 
     def chunk(self, text: str) -> list[str]:
         """Split text into overlapping chunks."""
@@ -27,20 +32,4 @@ class DocumentChunker:
         if not text.strip():
             return []
 
-        chunks: list[str] = []
-        start = 0
-
-        while start < len(text):
-            end = min(start + self._chunk_size, len(text))
-
-            chunk = text[start:end].strip()
-
-            if chunk:
-                chunks.append(chunk)
-
-            if end == len(text):
-                break
-
-            start = end - self._chunk_overlap
-
-        return chunks
+        return self._splitter.split_text(text)
