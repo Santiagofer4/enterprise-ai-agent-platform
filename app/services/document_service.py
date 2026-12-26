@@ -1,7 +1,8 @@
-
 from dataclasses import dataclass
+from pathlib import Path
 
 from app.documents.chunker import DocumentChunker
+from app.documents.loaders.file_document_loader import FileDocumentLoader
 from app.embeddings.embedding_service import EmbeddingService
 from app.vectorstores.base import VectorStore
 
@@ -23,11 +24,12 @@ class DocumentService:
         chunker: DocumentChunker,
         embedding_service: EmbeddingService,
         vector_store: VectorStore,
+        file_loader: FileDocumentLoader | None = None,
     ) -> None:
         self._chunker = chunker
         self._embedding_service = embedding_service
         self._vector_store = vector_store
-
+        self._file_loader = file_loader or FileDocumentLoader()
 
     async def process_document(
         self,
@@ -68,4 +70,18 @@ class DocumentService:
         return await self._vector_store.add_chunks(
             document_id=document_id,
             chunks=processed_chunks,
+        )
+
+    async def ingest_file(
+        self,
+        document_id: str,
+        file_path: str | Path,
+    ) -> list[str]:
+        """Extract text from a file and ingest it into the vector store."""
+
+        text = self._file_loader.load(file_path)
+
+        return await self.ingest_document(
+            document_id=document_id,
+            text=text,
         )
