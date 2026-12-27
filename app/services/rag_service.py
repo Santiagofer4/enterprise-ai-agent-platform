@@ -69,7 +69,7 @@ class RAGService:
 
             return await self._ai_service.generate_from_template(
                 template_name="rag_qa",
-                version="1.2.0",
+                version="1.3.0",
                 system_variables={},
                 user_variables={
                     "context": inputs["context"],

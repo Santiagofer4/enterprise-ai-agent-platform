@@ -117,7 +117,7 @@ async def test_generate_with_context(sample_source):
     assert ai_service.last_request is not None
 
     assert ai_service.last_request["template_name"] == "rag_qa"
-    assert ai_service.last_request["version"] == "1.2.0"
+    assert ai_service.last_request["version"] == "1.3.0"
     assert ai_service.last_request["temperature"] == 0.25
     assert ai_service.last_request["max_tokens"] == 128
     assert ai_service.last_request["output_schema"] is None
