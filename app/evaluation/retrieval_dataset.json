@@ -1,0 +1,38 @@
+
+{
+  "dataset_name": "stage-4-retrieval-evaluation",
+  "description": "Evaluation dataset for semantic retrieval using sample_document.txt",
+  "document_id": "e5a4c794258844e2b75500bc90774fbb",
+  "queries": [
+    {
+      "query": "What are text embeddings?",
+      "relevant_chunk_ids": [
+        "e5a4c794258844e2b75500bc90774fbb:0"
+      ]
+    },
+    {
+      "query": "How does semantic search retrieve information?",
+      "relevant_chunk_ids": [
+        "e5a4c794258844e2b75500bc90774fbb:0"
+      ]
+    },
+    {
+      "query": "How do vector databases store and search embeddings?",
+      "relevant_chunk_ids": [
+        "e5a4c794258844e2b75500bc90774fbb:0"
+      ]
+    },
+    {
+      "query": "What role do retrieved documents play in a RAG system?",
+      "relevant_chunk_ids": [
+        "e5a4c794258844e2b75500bc90774fbb:1"
+      ]
+    },
+    {
+      "query": "How does a language model generate answers grounded in retrieved information?",
+      "relevant_chunk_ids": [
+        "e5a4c794258844e2b75500bc90774fbb:1"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+
+# Embeddings and Semantic Search
+
+Text embeddings are numerical representations of text.
+They encode semantic information so that similar texts
+can be represented by vectors that are close in a
+high-dimensional space.
+
+Semantic search retrieves information based on meaning
+rather than exact keyword matching.
+
+Vector databases store embeddings and allow efficient
+similarity searches using metrics such as cosine similarity
+or Euclidean distance.
+
+In a Retrieval-Augmented Generation (RAG) system,
+retrieved documents provide context to a language model.
+The language model uses this context to generate an answer
+grounded in the retrieved information.
